@@ -1,0 +1,15 @@
+{
+  "name": "plataforma-acceso-monorepo",
+  "version": "1.0.0",
+  "description": "Monorepo para Plataforma de Acceso Corporativo (IAM / IGA)",
+  "scripts": {
+    "docker:up": "docker compose up --build -d",
+    "docker:down": "docker compose down -v",
+    "docker:logs": "docker compose logs -f",
+    "test:integration": "npx tsx scripts/integration-test.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.7.2",
+    "typescript": "^5.4.5"
+  }
+}

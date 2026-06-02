@@ -1,0 +1,97 @@
+version: '3.8'
+
+services:
+  postgres-db:
+    image: postgres:15-alpine
+    container_name: iam-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_secure_pass
+      POSTGRES_DB: iam_iga
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - iam-network
+    restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d iam_iga"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  identity-manager:
+    build:
+      context: ./identity-manager
+    container_name: identity-manager
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgres://postgres:postgres_secure_pass@postgres-db:5432/iam_iga
+      JWT_SECRET: super_secret_shared_key_123
+      RRHH_URL: http://rrhh:3001
+      CRM_URL: http://crm:3003
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+    networks:
+      - iam-network
+    restart: always
+
+  api-gateway:
+    build:
+      context: ./api-gateway
+    container_name: api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: 8080
+      JWT_SECRET: super_secret_shared_key_123
+      IDENTITY_MANAGER_URL: http://identity-manager:3000
+      RRHH_URL: http://rrhh:3001
+      FINANZAS_URL: http://finanzas:3002
+      CRM_URL: http://crm:3003
+    depends_on:
+      - identity-manager
+      - rrhh
+      - finanzas
+      - crm
+    networks:
+      - iam-network
+    restart: always
+
+  rrhh:
+    build:
+      context: ./microservices/rrhh
+    container_name: service-rrhh
+    environment:
+      PORT: 3001
+    networks:
+      - iam-network
+    restart: always
+
+  finanzas:
+    build:
+      context: ./microservices/finanzas
+    container_name: service-finanzas
+    environment:
+      PORT: 3002
+    networks:
+      - iam-network
+    restart: always
+
+  crm:
+    build:
+      context: ./microservices/crm
+    container_name: service-crm
+    environment:
+      PORT: 3003
+    networks:
+      - iam-network
+    restart: always
+
+volumes:
+  postgres_data:
+
+networks:
+  iam-network:
+    driver: bridge

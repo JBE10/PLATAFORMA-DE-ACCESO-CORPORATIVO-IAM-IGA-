@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IAM / IGA Corporate Control Panel</title>
+    <!-- Google Fonts: Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <!-- Contenedor del Login (Desplegado por defecto si no hay token) -->
+    <div id="login-container" class="page-container active-flex">
+        <div class="login-card">
+            <div class="login-header">
+                <div class="logo-icon">🛡️</div>
+                <h1>IAM / IGA Portal</h1>
+                <p>Plataforma de Acceso Corporativo</p>
+            </div>
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="login-username">Usuario</label>
+                    <input type="text" id="login-username" placeholder="Ingresa tu usuario (ej. admin, carlos_test)" required>
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Contraseña</label>
+                    <input type="password" id="login-password" placeholder="••••••••" required>
+                </div>
+                <div id="login-error" class="alert error-alert hide">
+                    <span class="alert-icon">⚠️</span>
+                    <span id="login-error-text" class="alert-text">Credenciales inválidas</span>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Iniciar Sesión</button>
+            </form>
+            <div class="login-footer">
+                <p>Credenciales de prueba: <strong>admin</strong> / <strong>admin123</strong></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contenedor Principal de la Aplicación (Desplegado tras login) -->
+    <div id="app-container" class="app-layout hide">
+        
+        <!-- Sidebar de Navegación -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <span class="sidebar-logo">🛡️</span>
+                <h2>IAM / IGA</h2>
+            </div>
+            
+            <!-- Perfil de Usuario Logueado -->
+            <div class="user-profile">
+                <div class="user-avatar" id="user-avatar-char">U</div>
+                <div class="user-details">
+                    <h3 id="profile-username">Cargando...</h3>
+                    <p id="profile-role">Usuario</p>
+                </div>
+            </div>
+
+            <!-- Menú de Navegación -->
+            <nav class="sidebar-nav">
+                <button class="nav-item active" data-tab="tab-playground">
+                    <span class="nav-icon">💻</span> Apps Playground
+                </button>
+                <button class="nav-item admin-only" data-tab="tab-iam">
+                    <span class="nav-icon">👤</span> Core de Identidad
+                </button>
+                <button class="nav-item admin-only" data-tab="tab-iga">
+                    <span class="nav-icon">⚖️</span> Gobernanza IGA
+                </button>
+                <button class="nav-item" data-tab="tab-token">
+                    <span class="nav-icon">🔑</span> Inspeccionar JWT
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button id="btn-logout" class="btn btn-secondary btn-block">Cerrar Sesión</button>
+            </div>
+        </aside>
+
+        <!-- Contenedor de Contenido Principal -->
+        <main class="main-content">
+            
+            <!-- PESTAÑA 1: Apps Playground -->
+            <section id="tab-playground" class="tab-pane active">
+                <header class="section-header">
+                    <h1>Playground de Aplicaciones Protegidas</h1>
+                    <p>Simula el consumo de APIs internas a través del API Gateway (PEP) utilizando tu token actual.</p>
+                </header>
+
+                <div class="playground-grid">
+                    <!-- Servicio RRHH -->
+                    <div class="service-card rrhh-card">
+                        <div class="service-header">
+                            <span class="service-badge label-rrhh">RRHH</span>
+                            <h3>Servicio de RRHH</h3>
+                        </div>
+                        <p class="service-desc">Administra datos del personal y planillas corporativas.</p>
+                        <div class="service-actions">
+                            <button class="btn btn-outline" onclick="consumeService('/rrhh/empleados', 'GET')">Ver Empleados</button>
+                            <button class="btn btn-outline" onclick="consumeService('/rrhh/salarios', 'GET')">Ver Salarios</button>
+                        </div>
+                    </div>
+
+                    <!-- Servicio Finanzas -->
+                    <div class="service-card finanzas-card">
+                        <div class="service-header">
+                            <span class="service-badge label-finanzas">FINANZAS</span>
+                            <h3>Servicio de Finanzas</h3>
+                        </div>
+                        <p class="service-desc">Operaciones presupuestarias, proveedores y autorizaciones de pago.</p>
+                        <div class="service-actions">
+                            <button class="btn btn-outline" onclick="consumeService('/finanzas/pagos', 'GET')">Ver Pagos</button>
+                            <button class="btn btn-outline" id="btn-approve-payment" onclick="showApprovePaymentModal()">Aprobar Pago</button>
+                        </div>
+                    </div>
+
+                    <!-- Servicio CRM -->
+                    <div class="service-card crm-card">
+                        <div class="service-header">
+                            <span class="service-badge label-crm">CRM</span>
+                            <h3>Servicio CRM</h3>
+                        </div>
+                        <p class="service-desc">Gestión comercial y cartera de clientes corporativos.</p>
+                        <div class="service-actions">
+                            <button class="btn btn-outline" onclick="consumeService('/crm/clientes', 'GET')">Ver Clientes</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panel de Resultados del API Gateway -->
+                <div class="result-panel">
+                    <div class="result-header">
+                        <h3>Consola de Respuesta del API Gateway (PEP)</h3>
+                        <span id="gateway-status" class="badge">Listo</span>
+                    </div>
+                    <div class="result-meta">
+                        <span id="gateway-method" class="method-tag">GET</span>
+                        <span id="gateway-url" class="url-tag">/esperando-accion</span>
+                    </div>
+                    <pre class="json-renderer" id="gateway-response">Presiona cualquiera de los botones superiores para ejecutar una petición HTTP a través del API Gateway...</pre>
+                </div>
+            </section>
+
+            <!-- PESTAÑA 2: Core de Identidad (Admin Only) -->
+            <section id="tab-iam" class="tab-pane">
+                <header class="section-header">
+                    <h1>Administración Central de Identidad (Core IAM)</h1>
+                    <p>Crea identidades y gestiona el modelo de asignación de privilegios RBAC.</p>
+                </header>
+
+                <div class="iam-grid">
+                    <!-- Columna de Creación (Joiner Flow) -->
+                    <div class="panel-card">
+                        <h3>Flujo Joiner (Creación de Usuarios)</h3>
+                        <p class="panel-desc">Registra un usuario en el Identity Manager y gatilla su aprovisionamiento automático en sistemas externos.</p>
+                        <form id="create-user-form">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="create-username">Username</label>
+                                    <input type="text" id="create-username" placeholder="ej. maria_sistemas" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="create-email">Correo Electrónico</label>
+                                    <input type="email" id="create-email" placeholder="ej. maria@empresa.com" required>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="create-password">Contraseña Temporal</label>
+                                    <input type="password" id="create-password" placeholder="••••••••" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Dar de Alta (Joiner)</button>
+                        </form>
+
+                        <!-- Log de Aprovisionamiento JML -->
+                        <div class="provisioning-log-box">
+                            <h4>Conectores de Aprovisionamiento (JML Log)</h4>
+                            <div id="jml-log-entries" class="log-entries">
+                                <div class="log-entry system">Listo para procesar altas...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Columna de Relaciones (Asignación RBAC y SoD) -->
+                    <div class="panel-card">
+                        <h3>Asignación de Grupos y Roles</h3>
+                        <p class="panel-desc">Asigna usuarios a grupos o roles a grupos. El motor SoD validará el cumplimiento regulatorio antes de guardar.</p>
+                        
+                        <div class="relation-tabs">
+                            <div class="relation-tabs-header">
+                                <button class="relation-tab-btn active" data-rel="rel-user-group">Asociar Usuario a Grupo</button>
+                                <button class="relation-tab-btn" data-rel="rel-group-role">Asociar Rol a Grupo</button>
+                            </div>
+
+                            <!-- Formulario Usuario a Grupo -->
+                            <div id="rel-user-group" class="relation-tab-content active-block">
+                                <form id="user-group-form">
+                                    <div class="form-group">
+                                        <label for="ug-username">Nombre de Usuario (Existente)</label>
+                                        <input type="text" id="ug-username" placeholder="ej. pedro_test" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="ug-group">Grupo Destino</label>
+                                        <select id="ug-group" required>
+                                            <option value="1">GRP_HR_STAFF (Personal de RRHH)</option>
+                                            <option value="2">GRP_FINANCE_OPERATIONS (Finanzas Operaciones)</option>
+                                            <option value="3">GRP_FINANCE_APPROVALS (Finanzas Aprobaciones)</option>
+                                            <option value="4">GRP_CRM_STAFF (Ventas y CRM)</option>
+                                            <option value="5">GRP_SYS_ADMINS (Administradores globales)</option>
+                                        </select>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary">Asignar Grupo</button>
+                                </form>
+                            </div>
+
+                            <!-- Formulario Rol a Grupo -->
+                            <div id="rel-group-role" class="relation-tab-content">
+                                <form id="group-role-form">
+                                    <div class="form-group">
+                                        <label for="gr-group">Grupo</label>
+                                        <select id="gr-group" required>
+                                            <option value="1">GRP_HR_STAFF</option>
+                                            <option value="2">GRP_FINANCE_OPERATIONS</option>
+                                            <option value="3">GRP_FINANCE_APPROVALS</option>
+                                            <option value="4">GRP_CRM_STAFF</option>
+                                            <option value="5">GRP_SYS_ADMINS</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="gr-role">Rol a Agregar</label>
+                                        <select id="gr-role" required>
+                                            <option value="1">ROLE_HR_USER (Permiso: READ_EMPLOYEES)</option>
+                                            <option value="2">ROLE_HR_MANAGER (Permiso: READ_EMPLOYEES, READ_SALARIES)</option>
+                                            <option value="3">ROLE_FINANCE_CLERK (Permiso: READ_PAYMENTS, CREAR_PROVEEDORES)</option>
+                                            <option value="4">ROLE_FINANCE_MANAGER (Permiso: READ_PAYMENTS, APPROVE_PAYMENTS)</option>
+                                            <option value="5">ROLE_CRM_USER (Permiso: READ_CLIENTS)</option>
+                                            <option value="6">ROLE_SYS_ADMIN (Permiso: ADMIN_ACCESS)</option>
+                                        </select>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary">Asignar Rol</button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- Feedback SoD / Cumplimiento -->
+                        <div id="iam-feedback" class="alert-box hide">
+                            <!-- Inyectado dinámicamente -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PESTAÑA 3: Gobernanza e IGA (Admin Only) -->
+            <section id="tab-iga" class="tab-pane">
+                <header class="section-header">
+                    <h1>Gobierno de Identidades (Access Reviews & Certification)</h1>
+                    <p>Revisa la "foto" actual de accesos concedidos y ejecuta campañas de certificación para mitigar riesgos.</p>
+                </header>
+
+                <div class="panel-card">
+                    <div class="governance-actions-bar">
+                        <h3>Campaña de Certificación: Q2 2026</h3>
+                        <button id="btn-load-campaign" class="btn btn-outline">🔄 Refrescar Campaña</button>
+                    </div>
+
+                    <div class="campaign-table-container">
+                        <table class="campaign-table" id="iga-campaign-table">
+                            <thead>
+                                <tr>
+                                    <th>Usuario</th>
+                                    <th>Grupo Asignado</th>
+                                    <th>Roles Heredados</th>
+                                    <th>Permisos Activos</th>
+                                    <th>Decisión de Acceso</th>
+                                </tr>
+                            </thead>
+                            <tbody id="iga-campaign-body">
+                                <tr>
+                                    <td colspan="5" class="empty-table">Presiona "Refrescar Campaña" para cargar los datos...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="campaign-footer hide" id="campaign-footer-actions">
+                        <div class="alert warning-alert inline-alert">
+                            <span class="alert-icon">ℹ️</span>
+                            <span class="alert-text">Al revocar un acceso ("Mantener: No"), el sistema eliminará automáticamente la relación de la base de datos tras confirmar.</span>
+                        </div>
+                        <button id="btn-submit-governance" class="btn btn-primary" onclick="submitGovernanceDecisions()">Aplicar Certificación (Gobernar)</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PESTAÑA 4: Inspeccionar Token JWT -->
+            <section id="tab-token" class="tab-pane">
+                <header class="section-header">
+                    <h1>Inspección de Seguridad del Token JWT</h1>
+                    <p>Analiza en detalle las firmas criptográficas y los claims RBAC contenidos en tu sesión actual.</p>
+                </header>
+
+                <div class="token-grid">
+                    <div class="panel-card">
+                        <h3>Token Activo (Compacto)</h3>
+                        <div class="raw-token-box" id="raw-token-content">No hay token activo</div>
+                    </div>
+                    <div class="panel-card">
+                        <h3>Claims Decodificados (Payload)</h3>
+                        <pre class="json-renderer" id="decoded-token-content">{}</pre>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- MODAL: Aprobación de Pago -->
+    <div id="modal-approve-payment" class="modal-overlay hide">
+        <div class="modal-card">
+            <h3>Aprobar Transacción Financiera</h3>
+            <p>Se requiere el permiso <code>APPROVE_PAYMENTS</code> para autorizar pagos.</p>
+            <div class="form-group" style="margin-top: 15px;">
+                <label for="payment-id-select">Seleccione el Pago a Autorizar</label>
+                <select id="payment-id-select">
+                    <option value="101">Pago 101 - AWS Invoice ($1500.00)</option>
+                    <option value="103">Pago 103 - Office Supplies Inc ($450.00)</option>
+                </select>
+            </div>
+            <div class="modal-buttons">
+                <button class="btn btn-secondary" onclick="closeApprovePaymentModal()">Cancelar</button>
+                <button class="btn btn-primary" onclick="executeApprovePayment()">Autorizar Pago</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
