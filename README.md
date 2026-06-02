@@ -4,7 +4,7 @@ Esta plataforma es una implementacion completa de un sistema de administracion d
 
 Toda la infraestructura se encuentra dockerizada y protegida por un API Gateway centralizado que actua como Policy Enforcement Point (PEP), aislando por completo los microservicios en una red interna.
 
-![Dashboard de Control de Identidades y Gobernanza](assets/dashboard_mockup.png)
+
 
 ## Estructura del Proyecto
 
